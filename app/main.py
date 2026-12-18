@@ -45,7 +45,7 @@ from app.auth import (
 )
 from app.config import get_settings
 from app.credits import charge_or_http, ensure_period, quota_detail, reset_balance, set_plan, top_up
-from app.db import get_db, init_db, session_scope
+from app.db import get_db, init_db, ping_database, session_scope
 from app.ingest.pipeline import ALLOWED_SUFFIXES, delete_document, ingest_path
 from app.models import (
     AccessCode,
@@ -250,6 +250,17 @@ def _public_document(doc: Document) -> dict:
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/api/keepalive", response_model=None)
+def keepalive() -> JSONResponse:
+    """Touch the database so a free Postgres host does not pause for inactivity."""
+    try:
+        kind = ping_database()
+    except Exception as exc:
+        log.error("Keep-alive database check failed (%s)", type(exc).__name__)
+        return JSONResponse(status_code=503, content={"ok": False})
+    return JSONResponse(content={"ok": True, "database": kind})
 
 
 @app.get("/api/health")

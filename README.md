@@ -315,6 +315,8 @@ Signed-in answers search only documents that user uploaded. The shipped demo not
 3. Paste it into Render as `DATABASE_URL`, and add `?sslmode=require` if it is not already there.
 4. A Neon Postgres URL with `sslmode=require` works the same way.
 
+Supabase free projects pause after about 7 days without a query. `GET /api/keepalive` runs `SELECT 1` and returns `{"ok": true, "database": "postgres"}` (or `sqlite` when no `DATABASE_URL` is set). A database error is HTTP 503 `{"ok": false}` and the log records only the exception type, not the connection string. The workflow `.github/workflows/keepalive.yml` calls that URL every two days, with five attempts about 30 seconds apart and a 90 second timeout so a sleeping Render instance can wake. GitHub disables scheduled workflows after 60 days without repository activity; turn the workflow back on from the Actions tab.
+
 The owner sets these on the Render service (Blueprint keys are `sync: false`):
 
 | Variable | Value |

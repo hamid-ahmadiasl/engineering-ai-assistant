@@ -56,6 +56,15 @@ def get_engine() -> Engine:
     return engine
 
 
+def ping_database() -> str:
+    """Run a real query and report the live dialect. Raises if the database is unreachable."""
+    engine = get_engine()
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
+        name = conn.dialect.name
+    return "postgres" if name == "postgresql" else "sqlite"
+
+
 def get_sessionmaker() -> sessionmaker[Session]:
     get_engine()
     assert _Session is not None

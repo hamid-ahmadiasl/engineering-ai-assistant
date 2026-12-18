@@ -1,0 +1,29 @@
+name: Keep database awake
+
+on:
+  schedule:
+    # 06:00 UTC every second day. GitHub turns scheduled workflows off after
+    # 60 days without a commit or manual run; re-enable them from the Actions tab.
+    - cron: "0 6 */2 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /api/keepalive
+        run: |
+          set -euo pipefail
+          url="https://engineering-ai-assistant-i9fb.onrender.com/api/keepalive"
+          for attempt in 1 2 3 4 5; do
+            echo "Attempt ${attempt}/5"
+            if curl --fail --silent --show-error --max-time 90 "$url"; then
+              echo
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              sleep 30
+            fi
+          done
+          echo "Keep-alive failed after 5 attempts"
+          exit 1
